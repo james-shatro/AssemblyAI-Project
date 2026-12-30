@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalmo Charge - Driver support</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #fff; --text: #17202b; --muted: #697586; --faint: #9aa4b2; --line: #e4e8ee;
+    --accent: #0d8a63; --accent-dark: #0a6e4f; --accent-soft: #e4f5ee;
+    --agent: #f1f4f8; --warn: #b54708; --warn-soft: #fff4e5; --danger: #c0262d; --danger-soft: #fdecec;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 4px 16px rgba(16, 24, 40, .05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  header { background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 720px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+  .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+  .brand b { display: block; font-size: 16px; }
+  .brand span { color: var(--muted); font-size: 13px; }
+
+  main { max-width: 720px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+
+  /* Transcript */
+  #transcript { height: 55vh; min-height: 320px; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; gap: 10px; align-items: flex-end; max-width: 85%; }
+  .row.user { align-self: flex-end; flex-direction: row-reverse; }
+  .avatar { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .agent .avatar { background: var(--accent); color: #fff; font-size: 13px; }
+  .user .avatar { background: #dfe4ea; color: var(--muted); }
+  .bubble { padding: 10px 14px; border-radius: 16px; }
+  .agent .bubble { background: var(--agent); border-bottom-left-radius: 4px; }
+  .user .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .meta { font-size: 11.5px; color: var(--faint); margin: 2px 4px 0; }
+  .user .meta { text-align: right; }
+  .ignored .bubble { background: transparent; border: 1px dashed var(--line); color: var(--faint); font-size: 13.5px; }
+  .speaking .bubble::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--accent); vertical-align: middle; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .2; } }
+  .note { align-self: center; color: var(--faint); font-size: 13px; text-align: center; }
+  .error { align-self: center; color: var(--danger); font-size: 13px; }
+
+  /* Talk controls */
+  .controls { border-top: 1px solid var(--line); padding: 18px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #start { font: inherit; font-weight: 600; border: none; border-radius: 999px; padding: 12px 28px; background: var(--accent); color: #fff; cursor: pointer; }
+  #start:hover { background: var(--accent-dark); }
+  #start:disabled { opacity: .5; cursor: default; }
+  #talk { --level: 0; width: 84px; height: 84px; border-radius: 50%; border: none; cursor: pointer; background: var(--accent); color: #fff;
+          box-shadow: 0 0 0 calc(4px + var(--level) * 22px) rgba(13, 138, 99, .18); transition: box-shadow .08s, background .15s; }
+  #talk svg { width: 34px; height: 34px; }
+  #talk .slash { display: none; }
+  #talk.muted { background: var(--danger); box-shadow: 0 0 0 4px rgba(192, 38, 45, .18); }
+  #talk.muted .slash { display: inline; }
+  #talk:disabled { background: #c4cbd4; box-shadow: none; cursor: default; }
+  #hint { color: var(--muted); font-size: 13px; min-height: 20px; text-align: center; }
+  kbd { font: 12px ui-monospace, monospace; background: var(--agent); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+
+  /* Outcome ticket */
+  #ticket { padding: 18px 20px; border-left: 5px solid var(--accent); }
+  #ticket h2 { margin: 0 0 12px; font-size: 15px; color: var(--accent-dark); }
+  #ticket.handoff { border-left-color: var(--warn); background: var(--warn-soft); }
+  #ticket.handoff h2 { color: var(--warn); }
+  #ticket.urgent { border-left-color: var(--danger); background: var(--danger-soft); }
+  #ticket.urgent h2 { color: var(--danger); }
+  #summary { margin: 0 0 14px; line-height: 1.5; }
+  #summary.pending { color: var(--muted); font-style: italic; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; font-weight: 500; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo">K</div>
+    <div class="brand"><b>Kalmo Charge</b><span>Driver support</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div id="transcript"><div class="note">Start a call and allow the microphone, then just talk.<br>Headphones work best, so the agent doesn't hear itself.</div></div>
+    <div class="controls">
+      <button id="start">Start call</button>
+      <button id="talk" hidden aria-label="Mute" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg>
+      </button>
+      <div id="hint"></div>
+    </div>
+  </section>
+
+  <section class="card" id="ticket" hidden>
+    <h2></h2>
+    <p id="summary"></p>
+    <dl></dl>
+  </section>
+</main>
+
+<script>
+const MIC_RATE = 16000;   // what the server's speech-to-text expects
+const PLAY_RATE = 24000;  // what the server's text-to-speech sends
+
+const $ = (id) => document.getElementById(id);
+const transcript = $("transcript"), talk = $("talk"), hint = $("hint");
+
+let ws, ctx, live = false, micMuted = false, callOver = false;  // live: the call is connected
+let partialRow = null, lastUserRow = null, agentRow = null;
+let protectedLine = false;               // the safety line: never cut off
+let bargedIn = false, wasPlaying = false;
+
+// --- Microphone: resample to 16 kHz 16-bit PCM in an AudioWorklet ------------
+
+const workletCode = `
+class Mic extends AudioWorkletProcessor {
+  constructor() { super(); this.step = sampleRate / ${MIC_RATE}; this.pos = 0; this.out = []; }
+  process(inputs) {
+    const ch = inputs[0][0];
+    if (!ch) return true;
+    while (this.pos < ch.length) {             // linear interpolation down to 16 kHz
+      const i = Math.floor(this.pos), f = this.pos - i;
+      const a = ch[i], b = i + 1 < ch.length ? ch[i + 1] : a;
+      this.out.push(a + (b - a) * f);
+      this.pos += this.step;
+    }
+    this.pos -= ch.length;
+    while (this.out.length >= 800) {           // 50 ms frames
+      const frame = this.out.splice(0, 800);
+      const pcm = new Int16Array(frame.map(s => Math.max(-1, Math.min(1, s)) * 0x7fff));
+      this.port.postMessage(pcm.buffer, [pcm.buffer]);
+    }
+    return true;
+  }
+}
+registerProcessor("mic", Mic);`;
+
+let micStream = null;
+
+async function startMic() {
+  const stream = micStream = await navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+  });
+  const url = URL.createObjectURL(new Blob([workletCode], { type: "text/javascript" }));
+  await ctx.audioWorklet.addModule(url);
+  const mic = new AudioWorkletNode(ctx, "mic");
+  mic.port.onmessage = (e) => {
+    showLevel(e.data);
+    // The mic streams for the whole call and AssemblyAI ends each turn. Muted, it sends
+    // silence instead, so a turn in progress still ends and the agent hears nothing.
+    if (live && !callOver && ws.readyState === 1) ws.send(micMuted ? new ArrayBuffer(e.data.byteLength) : e.data);
+  };
+  const mute = ctx.createGain();
+  mute.gain.value = 0;  // keeps the worklet running without playing the mic back
+  ctx.createMediaStreamSource(stream).connect(mic).connect(mute).connect(ctx.destination);
+}
+
+function stopMicWhenDone() {  // after the goodbye, so switching the mic off can't disturb it
+  if (callOver && !isPlaying() && micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+}
+
+function showLevel(buffer) {  // the ring around the mute button follows your voice while unmuted
+  let level = 0;
+  if (live && !micMuted) {
+    const pcm = new Int16Array(buffer);
+    let sum = 0;
+    for (let i = 0; i < pcm.length; i++) sum += (pcm[i] / 0x8000) ** 2;
+    level = Math.min(1, Math.sqrt(sum / pcm.length) * 6);
+  }
+  talk.style.setProperty("--level", level.toFixed(2));
+}
+
+// --- Playback: queue the agent's 24 kHz PCM chunks back to back -------------
+
+let playUntil = 0, sources = [], leftover = null;
+let dropAudio = false;  // after a barge-in, the rest of that reply's audio is dropped
+
+function play(bytes) {
+  if (dropAudio) return;
+  if (leftover) { bytes = concat(leftover, bytes); leftover = null; }
+  if (bytes.byteLength % 2) { leftover = bytes.slice(-1); bytes = bytes.slice(0, -1); }
+  const pcm = new Int16Array(bytes);
+  if (!pcm.length) return;
+  const buffer = ctx.createBuffer(1, pcm.length, PLAY_RATE);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) data[i] = pcm[i] / 0x8000;
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.connect(ctx.destination);
+  playUntil = Math.max(playUntil, ctx.currentTime + 0.05);
+  if (reply && reply.start === null) reply.start = playUntil;  // the reply's first sound
+  src.start(playUntil);
+  playUntil += buffer.duration;
+  sources.push(src);
+  src.onended = () => { sources = sources.filter(s => s !== src); updateSpeaking(); };
+  updateSpeaking();
+}
+
+function concat(a, b) {
+  const out = new Uint8Array(a.byteLength + b.byteLength);
+  out.set(new Uint8Array(a), 0); out.set(new Uint8Array(b), a.byteLength);
+  return out.buffer;
+}
+
+const isPlaying = () => sources.length > 0;
+
+function stopPlayback() {
+  if (reply) {  // the words after this point were never said
+    reply.cutAt = spokenMs(reply);
+    if (reply.words) reveal(reply);
+  }
+  dropAudio = true;
+  sources.forEach(s => { try { s.stop(); } catch {} });
+  sources = []; playUntil = 0; leftover = null;
+  updateSpeaking();
+}
+
+function updateSpeaking() {
+  if (agentRow) agentRow.classList.toggle("speaking", isPlaying());
+  if (isPlaying() !== wasPlaying && ws && ws.readyState === 1) {  // so the server knows a turn was said over the agent
+    wasPlaying = isPlaying();
+    ws.send(JSON.stringify({ type: "playing", on: wasPlaying }));
+  }
+  updateHint();
+  stopMicWhenDone();
+}
+
+// --- The agent's words appear as they are spoken --------------------------------
+// The server sends when each word starts in the audio (TTS word boundaries),
+// shortly after the reply starts playing; until then nothing is shown.
+
+let reply = null;  // the latest reply: { row, text, words, start, cutAt }
+
+const spokenMs = (r) => r.start !== null ? (ctx.currentTime - r.start) * 1000 : 0;
+const setText = (r, text) => { r.row.querySelector(".bubble").textContent = text; transcript.scrollTop = transcript.scrollHeight; };
+
+function reveal(r) {
+  const until = r.cutAt ?? spokenMs(r);
+  const shown = r.words.filter(([, start]) => start <= until).map(([word]) => word);
+  const cut = r.cutAt != null && shown.length < r.words.length;
+  setText(r, shown.length ? shown.join(" ") + (cut ? "..." : "") : "...");
+  if (cut) r.row.querySelector(".meta").textContent = "Kalmo agent - interrupted";
+  if (shown.length < r.words.length && r.cutAt == null && r === reply) requestAnimationFrame(() => reveal(r));
+}
+
+function showWords(r, words) {
+  if (!words || r.start === null) return setText(r, r.text);  // no timings (best effort) or no audio: show it all
+  r.words = words;
+  reveal(r);
+}
+
+function finishReply() {  // a new reply is starting: the last one has finished playing
+  if (reply && reply.cutAt == null) setText(reply, reply.text);
+}
+
+// --- Mute -------------------------------------------------------------------------
+
+function toggleMute() {
+  if (!live || callOver) return;
+  micMuted = !micMuted;
+  talk.classList.toggle("muted", micMuted);
+  talk.setAttribute("aria-pressed", micMuted);
+  talk.setAttribute("aria-label", micMuted ? "Unmute" : "Mute");
+  talk.style.setProperty("--level", 0);
+  updateHint();
+}
+
+talk.addEventListener("click", toggleMute);
+window.addEventListener("keydown", (e) => { if (e.code === "KeyM" && !e.repeat) { e.preventDefault(); toggleMute(); } });
+
+function updateHint() {
+  if (callOver) hint.textContent = isPlaying() ? "Agent is speaking..." : "Call ended.";
+  else if (micMuted) hint.innerHTML = "Muted: the agent can't hear you. Click or press <kbd>M</kbd> to unmute.";
+  else if (isPlaying()) hint.textContent = protectedLine ? "Agent is speaking. Please listen." : "Agent is speaking. Just talk to interrupt.";
+  else if (live) hint.innerHTML = "Listening... just talk. Click or press <kbd>M</kbd> to mute.";
+}
+
+// --- Transcript ----------------------------------------------------------------
+
+function bubble(who, text, meta, extra = "") {
+  const row = document.createElement("div");
+  row.className = `row ${who} ${extra}`;
+  row.innerHTML = `<div class="avatar">${who === "agent" ? "K" : "You"}</div><div><div class="bubble"></div><div class="meta"></div></div>`;
+  row.querySelector(".bubble").textContent = text;
+  row.querySelector(".meta").textContent = meta || "";
+  transcript.append(row);
+  transcript.scrollTop = transcript.scrollHeight;
+  return row;
+}
+
+function line(cls, text) {
+  const el = document.createElement("div");
+  el.className = cls; el.textContent = text;
+  transcript.append(el); transcript.scrollTop = transcript.scrollHeight;
+}
+
+// --- Outcome ticket: resolved by the agent, or handed to a colleague -------------
+
+const LANG = { en: "English", de: "German" };
+const nice = (s) => s ? s.replace(/_/g, " ") : "-";
+
+let summary;  // undefined until the server sends it, null if the LLM failed
+
+function showSummary() {
+  const p = $("summary");
+  p.hidden = summary === null;
+  p.className = summary === undefined ? "pending" : "";
+  p.textContent = summary === undefined ? "Writing a summary..." : summary || "";
+}
+
+function showTicket(s) {
+  if (s.step !== "done" && s.step !== "handoff") return;
+  const h = s.handoff, card = $("ticket");
+  card.hidden = false;
+  card.className = "card" + (h ? " handoff" : "") + (h && h.urgent ? " urgent" : "");
+  card.querySelector("h2").textContent = !h ? "Resolved by the agent" : h.urgent ? "Urgent: handed to a colleague" : "Handed to a colleague";
+  const done = s.steps_tried.length ? s.steps_tried.join(", ") : "none";
+  const rows = h
+    ? [["Reason", h.reason], ["Charger ID", h.charger_id || "-"], ["Language", LANG[h.language]],
+       ["Caller said", h.issue || "-"], ["Status", nice(h.status)], ["Steps tried", done]]
+    : [["Charger ID", s.charger_id], ["Language", LANG[s.language]], ["Status", nice(s.status)], ["What was done", done]];
+  showSummary();
+  const dl = card.querySelector("dl");
+  dl.innerHTML = "";
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v;
+    dl.append(dt, dd);
+  }
+}
+
+// --- The call ------------------------------------------------------------------
+
+function onEvent(e) {
+  switch (e.type) {
+    case "config":  // connected to the EU services
+      transcript.innerHTML = "";
+      $("start").hidden = true;
+      talk.hidden = false;
+      live = true;
+      updateHint();
+      break;
+    case "partial":  // your words as you say them; the final replaces them when your turn ends
+      if (!partialRow) partialRow = bubble("user", "", "", "partial");
+      partialRow.querySelector(".bubble").textContent = e.text || "...";
+      transcript.scrollTop = transcript.scrollHeight;
+      // Stop the agent only for real words, never for "yeah" / "mhm", and never during the safety line.
+      if (e.interrupt && isPlaying() && !protectedLine && !bargedIn) {
+        stopPlayback();
+        bargedIn = true;
+        ws.send(JSON.stringify({ type: "barge_in" }));
+      }
+      break;
+    case "user":
+      if (partialRow) { partialRow.remove(); partialRow = null; }
+      if (e.ignored) bubble("user", e.text, "Ignored: said over the agent", "ignored");
+      else if (e.text) lastUserRow = bubble("user", e.text);  // empty: noise or echo, nothing to show
+      break;
+    case "superseded":  // the caller spoke again before the agent answered
+      if (lastUserRow) { lastUserRow.classList.add("ignored"); lastUserRow.querySelector(".meta").textContent = "Replaced by your next message"; }
+      break;
+    case "agent":
+      if (agentRow) agentRow.classList.remove("speaking");
+      protectedLine = !!e.protected;
+      finishReply();
+      agentRow = bubble("agent", "...", "Kalmo agent");
+      reply = { row: agentRow, text: e.text, words: null, start: null, cutAt: null };
+      dropAudio = false; bargedIn = false;
+      break;
+    case "agent_done": if (reply) showWords(reply, e.words); break;
+    case "state": showTicket(e); break;
+    case "summary": summary = e.text; showSummary(); break;
+    case "error": line("error", e.text); break;
+    case "end":
+      callOver = true; talk.disabled = true; talk.hidden = true;
+      $("start").textContent = "New call"; $("start").hidden = false; $("start").disabled = false;
+      updateHint();
+      stopMicWhenDone();
+      break;
+  }
+}
+
+$("start").addEventListener("click", async () => {
+  if (ws) { location.reload(); return; }
+  $("start").disabled = true;
+  transcript.innerHTML = "";
+  line("note", "Connecting...");
+  try {
+    ctx = new AudioContext();
+    await startMic();
+  } catch (err) {
+    line("error", "Microphone not available: " + err.message);
+    $("start").disabled = false;
+    return;
+  }
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.binaryType = "arraybuffer";
+  ws.onmessage = (m) => typeof m.data === "string" ? onEvent(JSON.parse(m.data)) : play(m.data);
+  ws.onclose = () => {
+    if (callOver) return;
+    line("error", "Connection closed.");
+    talk.disabled = true; talk.hidden = true; callOver = true;
+    $("start").textContent = "New call"; $("start").hidden = false; $("start").disabled = false;
+    stopMicWhenDone();
+  };
+});
+</script>
+</body>
+</html>

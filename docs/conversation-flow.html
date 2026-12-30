@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How the Kalmo voice agent handles a call</title>
+<style>
+  body { margin: 0; background: #f7f7f5; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .board {
+    width: 1480px; height: 840px; position: relative;
+    background-image: radial-gradient(#d4d4d0 1.2px, transparent 1.2px); background-size: 22px 22px;
+  }
+  h1 { position: absolute; left: 48px; top: 30px; margin: 0; font-size: 26px; color: #1f2328; }
+  .sub { position: absolute; left: 48px; top: 68px; margin: 0; font-size: 16px; color: #6b6f76; }
+  svg { position: absolute; left: 0; top: 0; }
+  .note {
+    position: absolute; width: 240px; padding: 18px 18px 20px; font-size: 16px; line-height: 1.35; color: #2b2b2b;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .10), 0 1px 2px rgba(0, 0, 0, .08);
+  }
+  .note b { display: block; margin-bottom: 4px; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; opacity: .65; }
+</style>
+</head>
+<body>
+<div class="board">
+  <h1>How the Kalmo voice agent handles a call</h1>
+  <p class="sub">A driver whose charger won't start, in English or German</p>
+
+  <svg width="1480" height="840" viewBox="0 0 1480 840" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#8a8f98"/>
+      </marker>
+      <filter id="s" x="-10%" y="-10%" width="120%" height="140%">
+        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".10"/>
+      </filter>
+    </defs>
+
+    <!-- arrows -->
+    <g fill="none" stroke="#8a8f98" stroke-width="2" marker-end="url(#a)">
+      <path d="M180,230 L218,230"/>
+      <path d="M380,230 L418,230"/>
+      <path d="M620,230 L658,230"/>
+      <path d="M800,230 L858,230"/>
+      <path d="M1040,230 L1078,230"/>
+      <path d="M1220,230 L1266,230"/>
+      <path d="M762,268 C770,300 772,322 772,356"/>
+      <path d="M700,270 C690,320 645,342 612,372"/>
+      <path d="M862,398 L928,398"/>
+      <path d="M520,436 L520,518"/>
+      <path d="M772,436 L772,518"/>
+      <path d="M1150,300 L1150,518"/>
+      <path d="M520,358 L520,278" stroke-dasharray="6 6"/>
+    </g>
+
+    <!-- arrow labels -->
+    <g font-size="14" fill="#6b6f76">
+      <text x="829" y="218" text-anchor="middle">fixable</text>
+      <text x="1243" y="218" text-anchor="middle">yes</text>
+      <text x="1162" y="414">no</text>
+      <text x="895" y="386" text-anchor="middle">uses it</text>
+      <text x="532" y="322">right ID</text>
+      <text x="532" y="484">still not found</text>
+      <text x="784" y="484">wants a person</text>
+    </g>
+
+    <!-- shapes -->
+    <g filter="url(#s)">
+      <rect x="40" y="202" width="140" height="56" rx="28" fill="#1f2328"/>
+      <rect x="220" y="192" width="160" height="76" rx="14" fill="#fff" stroke="#d9dbde" stroke-width="1.5"/>
+      <rect x="420" y="186" width="200" height="88" rx="14" fill="#fff" stroke="#d9dbde" stroke-width="1.5"/>
+      <path d="M730,160 L800,230 L730,300 L660,230 z" fill="#fff" stroke="#d9dbde" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="860" y="192" width="180" height="76" rx="14" fill="#fff" stroke="#d9dbde" stroke-width="1.5"/>
+      <path d="M1150,160 L1220,230 L1150,300 L1080,230 z" fill="#fff" stroke="#d9dbde" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="1268" y="188" width="180" height="84" rx="14" fill="#dff3e8" stroke="#1f8a5b" stroke-width="2"/>
+      <rect x="430" y="360" width="180" height="76" rx="14" fill="#fff" stroke="#d9dbde" stroke-width="1.5"/>
+      <rect x="672" y="360" width="190" height="76" rx="14" fill="#fff" stroke="#d9dbde" stroke-width="1.5"/>
+      <rect x="930" y="364" width="150" height="68" rx="14" fill="#dff3e8" stroke="#1f8a5b" stroke-width="2"/>
+      <rect x="430" y="520" width="1018" height="80" rx="14" fill="#fdebd8" stroke="#c0661c" stroke-width="2"/>
+    </g>
+
+    <!-- text -->
+    <g font-size="17" fill="#1f2328" text-anchor="middle" font-weight="600">
+      <text x="110" y="236" fill="#fff">Driver calls</text>
+      <text x="300" y="224">Asks what's</text><text x="300" y="246">wrong</text>
+      <text x="520" y="220">Gets the charger ID</text><text x="520" y="242">and reads it back</text>
+      <text x="520" y="263" font-weight="400" font-size="14" fill="#6b6f76">"DE-BER-04-12, right?"</text>
+      <text x="730" y="224">Checks the</text><text x="730" y="246">charger</text>
+      <text x="950" y="224">Restarts it</text><text x="950" y="246">remotely</text>
+      <text x="1150" y="236">Charging?</text>
+      <text x="1358" y="226" fill="#16663f">Resolved</text>
+      <text x="1358" y="250" font-weight="400" font-size="14" fill="#16663f">"Anything else?"</text>
+      <text x="520" y="392">Not found</text>
+      <text x="520" y="415" font-weight="400" font-size="15" fill="#6b6f76">asks once more</text>
+      <text x="767" y="392">Hardware fault</text>
+      <text x="767" y="415" font-weight="400" font-size="15" fill="#6b6f76">offers the one next to it</text>
+      <text x="1005" y="394" fill="#16663f">Resolved</text>
+      <text x="1005" y="416" font-weight="400" font-size="14" fill="#16663f">fault reported</text>
+      <text x="939" y="554" fill="#8a4410">Colleague takes over</text>
+      <text x="939" y="578" font-weight="400" font-size="15" fill="#8a4410">with a ticket and a summary, so the driver never repeats themselves</text>
+    </g>
+  </svg>
+
+  <div class="note" style="left: 60px; top: 660px; background: #fff3a8; transform: rotate(-1.5deg);">
+    <b>Any time</b>Danger, or "can I speak to a person?", goes straight to a colleague.
+  </div>
+  <div class="note" style="left: 340px; top: 670px; background: #cfe8ff; transform: rotate(1deg);">
+    <b>Language</b>English or German. Switch mid-call, same voice.
+  </div>
+  <div class="note" style="left: 620px; top: 662px; background: #ffd6e4; transform: rotate(-1deg);">
+    <b>Interrupting</b>Talk over it and it stops. "Mhm" doesn't count.
+  </div>
+  <div class="note" style="left: 900px; top: 672px; background: #d9f2d0; transform: rotate(1.5deg);">
+    <b>EU only</b>Listening, understanding and speaking all run in the EU.
+  </div>
+</div>
+</body>
+</html>

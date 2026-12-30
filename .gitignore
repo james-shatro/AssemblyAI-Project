@@ -1,0 +1,14 @@
+.env
+.env.*
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.agents/
+.claude/
+skills-lock.json
+.DS_Store
+
+# Local only: the take-home brief and my first plan
+brief.txt
+plan_original.md
